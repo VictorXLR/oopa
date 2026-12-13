@@ -13,12 +13,14 @@
 //	oopa web --addr :9000      choose listen port
 //	oopa export [path]         dump the store; .md -> Markdown, else JSON
 //	                           (stdout when no path given)
+//	oopa changelog <add|log>   record or read repository changes
 //
 // Environment:
 //
 // OOPA_LLM_URL    LLM base URL (auto-detected by default)
 // OOPA_LLM_MODEL  force a model id; otherwise best non-reasoning model
 // OOPA_LLM_API_KEY optional bearer token
+//
 //	OOPA_STORE      path to store JSON (default ~/.oopa-todo.json)
 //	OOPA_WEB_ADDR   companion web UI address in TUI mode
 package main
@@ -32,6 +34,7 @@ import (
 	"sync"
 
 	"github.com/loopy/oopa/internal/breakdown"
+	"github.com/loopy/oopa/internal/changelog"
 	"github.com/loopy/oopa/internal/config"
 	"github.com/loopy/oopa/internal/export"
 	"github.com/loopy/oopa/internal/llm"
@@ -48,6 +51,10 @@ func main() {
 }
 
 func run(args []string) error {
+	if len(args) > 0 && args[0] == "changelog" {
+		return changelog.Run(args[1:], os.Stdout, os.Stderr)
+	}
+
 	storePath := envOr("OOPA_STORE", defaultStorePath())
 
 	root, err := todo.Load(storePath)
@@ -112,7 +119,7 @@ func run(args []string) error {
 		fmt.Printf("magic-todo web on %s\n", displayURL(*addr))
 		return web.New(root, storePath, engine, client, cfgPath, mu, saver).Listen(*addr)
 	default:
-		return fmt.Errorf("unknown subcommand %q (try `web` or `export`)", args[0])
+		return fmt.Errorf("unknown subcommand %q (try `web`, `export`, or `changelog`)", args[0])
 	}
 }
 
