@@ -1,0 +1,9 @@
+{
+  "id": "f6ef62820a955942005c440e7895a9f7",
+  "time": "2026-12-13T01:05:08.328311313Z",
+  "kind": "added",
+  "summary": "Record agent changes as Git-tracked changelog entries",
+  "agent": "dot",
+  "details": "Keep handoffs with each project without requiring a model or changing Magic Todo",
+  "verified": "go test -race ./...; go vet ./...; merged two agent branches in a CLI smoke test"
+}
