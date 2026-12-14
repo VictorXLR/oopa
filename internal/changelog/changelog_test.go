@@ -138,3 +138,34 @@ func TestEntryRoundTrip(t *testing.T) {
 		t.Fatalf("got %+v, want %+v: %v", got, want, err)
 	}
 }
+
+func TestCheckReportsAllInvalidFragments(t *testing.T) {
+	_, root := testRoot(t)
+	if count, err := Check(root); count != 0 || err != nil {
+		t.Fatalf("empty tree: got %d, %v", count, err)
+	}
+	if _, err := root.Lstat(".oopa"); !os.IsNotExist(err) {
+		t.Fatalf("check must not create storage: %v", err)
+	}
+	if _, err := Add(root, Entry{Kind: "fixed", Summary: "Keep good entry"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, body := range map[string]string{
+		"a.json":           "{",
+		"b.json":           "{}",
+		".in-progress.tmp": "{",
+	} {
+		if err := root.WriteFile(dir+"/"+name, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count, err := Check(root)
+	if count != 1 || err == nil {
+		t.Fatalf("got %d, %v, want one valid entry and errors", count, err)
+	}
+	got := err.Error()
+	a, b := strings.Index(got, "a.json"), strings.Index(got, "b.json")
+	if a < 0 || b <= a || strings.Contains(got, ".in-progress.tmp") {
+		t.Fatalf("unexpected fragment diagnostics: %s", got)
+	}
+}

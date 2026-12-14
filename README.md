@@ -15,7 +15,16 @@ breakdown engine:
 
 Install the binary with `go install .` from the Oopa checkout (Go 1.26+),
 then run these commands from any directory inside a project's Git working
-tree. Changelog commands don't read the todo file, start a server, or
+tree. To install from a new checkout and validate a project:
+
+```sh
+git clone https://github.com/VictorXLR/oopa.git
+(cd oopa && go install .)
+cd /path/to/your/project
+"$(go env GOPATH)/bin/oopa" changelog check
+```
+
+Changelog commands don't read the todo file, start a server, or
 contact a model.
 
 ```sh
@@ -23,6 +32,7 @@ oopa changelog log --limit 10                  # catch up before starting
 oopa changelog add --kind fixed --summary "Keep settings after restart" \
   --agent codex --details "Load saved config before applying defaults" \
   --verified "go test ./..." --ref "#12"
+oopa changelog check                           # validate before committing or in CI
 oopa changelog log --json                      # structured history for agents
 oopa changelog log > CHANGELOG.md               # optional human-readable snapshot
 ```
@@ -33,6 +43,12 @@ entry lives in a separate file under `.oopa/changes/`, so agents working on
 different branches don't all edit the same changelog. Git shares the notes;
 Oopa does not stage, commit, push, or sync anything on its own. The generated
 Markdown is a snapshot, not the source of truth.
+
+Run `oopa changelog check` in CI after checkout, or locally before your
+commit. It checks all `.json` fragments in the working tree (including
+untracked ones), prints each invalid file, and exits nonzero if anything
+needs fixing. Use `--json` for the same exit status and a report with `ok`,
+`valid` (the count of valid fragments), and `errors` on stdout. Repositories with no fragments pass; checking never writes files.
 
 ### Suggested project instructions
 

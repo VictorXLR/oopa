@@ -13,7 +13,7 @@
 //	oopa web --addr :9000      choose listen port
 //	oopa export [path]         dump the store; .md -> Markdown, else JSON
 //	                           (stdout when no path given)
-//	oopa changelog <add|log>   record or read repository changes
+//	oopa changelog <add|log|check>   record, read, or validate repository changes
 //
 // Environment:
 //

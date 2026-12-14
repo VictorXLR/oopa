@@ -44,7 +44,7 @@ func (e Entry) validate() error {
 	default:
 		return errors.New("kind must be added, changed, fixed, or removed")
 	}
-	if e.Summary == "" {
+	if strings.TrimSpace(e.Summary) == "" {
 		return errors.New("summary is required")
 	}
 	for _, field := range []struct {
@@ -115,27 +115,36 @@ func Add(root *os.Root, e Entry) (Entry, error) {
 	return e, nil
 }
 
+// Check validates every fragment without changing the working tree.
+func Check(root *os.Root) (int, error) {
+	count := 0
+	var problems []error
+	err := visit(root, func(name string, entry Entry, err error) error {
+		if err != nil {
+			problems = append(problems, fragmentError(name, err))
+		} else {
+			count++
+		}
+		return nil
+	})
+	return count, errors.Join(append(problems, err)...)
+}
+
+func fragmentError(name string, err error) error {
+	return fmt.Errorf("%q: %w", name, err)
+}
+
 func List(root *os.Root) ([]Entry, error) {
 	entries := []Entry{}
-	if err := ensureDir(root, false); errors.Is(err, fs.ErrNotExist) {
-		return entries, nil
-	} else if err != nil {
-		return nil, err
-	}
-	files, err := fs.ReadDir(root.FS(), dir)
-	if err != nil {
-		return nil, err
-	}
-	for _, file := range files {
-		if !strings.HasSuffix(file.Name(), ".json") {
-			continue
-		}
-		name := path.Join(dir, file.Name())
-		entry, err := read(root, name, file)
+	err := visit(root, func(name string, entry Entry, err error) error {
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			return fragmentError(name, err)
 		}
 		entries = append(entries, entry)
+		return nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].Time.Equal(entries[j].Time) {
@@ -144,6 +153,29 @@ func List(root *os.Root) ([]Entry, error) {
 		return entries[i].Time.After(entries[j].Time)
 	})
 	return entries, nil
+}
+
+func visit(root *os.Root, handle func(string, Entry, error) error) error {
+	if err := ensureDir(root, false); errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	files, err := fs.ReadDir(root.FS(), dir)
+	if err != nil {
+		return err
+	}
+	for _, file := range files {
+		if !strings.HasSuffix(file.Name(), ".json") {
+			continue
+		}
+		name := path.Join(dir, file.Name())
+		entry, err := read(root, name, file)
+		if err := handle(name, entry, err); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func read(root *os.Root, name string, file fs.DirEntry) (Entry, error) {

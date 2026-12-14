@@ -13,7 +13,7 @@ import (
 
 // Run handles a changelog command without initializing the todo store or model.
 func Run(args []string, stdout, stderr io.Writer) error {
-	const usage = "Usage: oopa changelog <add|log> [flags]\nRun either command with -h for options."
+	const usage = "Usage: oopa changelog <add|log|check> [flags]\nRun a command with -h for options."
 	if len(args) == 0 || args[0] == "-h" || args[0] == "--help" {
 		_, err := fmt.Fprintln(stdout, usage)
 		return err
@@ -35,8 +35,10 @@ func Run(args []string, stdout, stderr io.Writer) error {
 	case "log":
 		flags.BoolVar(&asJSON, "json", false, "output JSON instead of Markdown")
 		flags.IntVar(&limit, "limit", 0, "show at most N of the newest changes (0 for all)")
+	case "check":
+		flags.BoolVar(&asJSON, "json", false, "output a machine-readable validation report")
 	default:
-		return fmt.Errorf("unknown changelog command %q (try add or log)", command)
+		return fmt.Errorf("unknown changelog command %q (try add, log, or check)", command)
 	}
 	if err := flags.Parse(args[1:]); errors.Is(err, flag.ErrHelp) {
 		return nil
@@ -67,6 +69,38 @@ func Run(args []string, stdout, stderr io.Writer) error {
 			Entry
 			File string `json:"file"`
 		}{saved, saved.Filename()})
+	}
+	if command == "check" {
+		count, err := Check(root)
+		if asJSON {
+			report := struct {
+				OK     bool     `json:"ok"`
+				Valid  int      `json:"valid"`
+				Errors []string `json:"errors"`
+			}{err == nil, count, []string{}}
+			if err != nil {
+				var joined interface{ Unwrap() []error }
+				problems := []error{err}
+				if errors.As(err, &joined) {
+					problems = joined.Unwrap()
+				}
+				for _, problem := range problems {
+					report.Errors = append(report.Errors, problem.Error())
+				}
+			}
+			if writeErr := json.NewEncoder(stdout).Encode(report); writeErr != nil {
+				return writeErr
+			}
+			if err != nil {
+				return errors.New("invalid changelog (see JSON report)")
+			}
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("invalid changelog: %w", err)
+		}
+		_, err = fmt.Fprintf(stdout, "Changelog OK: %d valid fragment(s).\n", count)
+		return err
 	}
 	entries, err := List(root)
 	if err != nil {

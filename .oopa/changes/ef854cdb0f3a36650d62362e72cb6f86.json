@@ -1,0 +1,9 @@
+{
+  "id": "ef854cdb0f3a36650d62362e72cb6f86",
+  "time": "2026-12-14T07:13:42.418907377Z",
+  "kind": "added",
+  "summary": "Validate project changelog fragments in one pass",
+  "agent": "dot",
+  "details": "Provide text and JSON validation for the handoff and CI workflows",
+  "verified": "go test ./...; go build; real CLI smoke with multiple corrupt fragments"
+}
