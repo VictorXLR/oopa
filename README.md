@@ -50,6 +50,9 @@ untracked ones), prints each invalid file, and exits nonzero if anything
 needs fixing. Use `--json` for the same exit status and a report with `ok`,
 `valid` (the count of valid fragments), and `errors` on stdout. Repositories with no fragments pass; checking never writes files.
 
+For a two-agent workflow that keeps open tasks separate from history, see
+the [model-free project handoff](docs/agent-handoff.md).
+
 ### Suggested project instructions
 
 Add this to a project’s agent instructions (for example, `AGENTS.md`):
