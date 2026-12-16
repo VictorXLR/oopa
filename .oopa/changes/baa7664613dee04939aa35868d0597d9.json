@@ -1,0 +1,10 @@
+{
+  "id": "baa7664613dee04939aa35868d0597d9",
+  "time": "2026-12-16T08:46:55.176527761Z",
+  "kind": "changed",
+  "summary": "Update TUI tree nodes in place instead of rebuilding the whole tree",
+  "agent": "claude",
+  "details": "Add, edit, delete and magic results now touch only the affected nodes; entry backfilled after merge",
+  "verified": "Per PR 1: go test ./..., go test -race ./... and the TUI benchmark suite; not rerun for this entry",
+  "ref": "#1"
+}
