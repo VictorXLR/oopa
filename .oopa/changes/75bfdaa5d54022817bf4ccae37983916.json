@@ -1,0 +1,10 @@
+{
+  "id": "75bfdaa5d54022817bf4ccae37983916",
+  "time": "2026-12-16T08:47:04.34817059Z",
+  "kind": "added",
+  "summary": "Require a changelog entry in every pull request",
+  "agent": "claude",
+  "details": "AGENTS.md guidance, a PR template and a CI check that validates entries and fails a PR without a new one unless it has the no-oopa label",
+  "verified": "go run . changelog log --json; ran the CI check script locally with and without a new entry and with the label",
+  "ref": "#4"
+}

@@ -1,0 +1,41 @@
+name: changelog
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+jobs:
+  entry:
+    name: Oopa changelog entry
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # The merge commit and its first parent (the current base).
+          fetch-depth: 2
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Validate every entry
+        # `changelog log` rejects malformed entries, unknown kinds, overlong
+        # fields and file names that don't match the entry ID.
+        run: go run . changelog log --json > /dev/null
+
+      - name: Require a new entry
+        env:
+          SKIP: ${{ contains(github.event.pull_request.labels.*.name, 'no-oopa') }}
+        run: |
+          added=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- '.oopa/changes/*.json')
+          if [ -n "$added" ]; then
+            printf 'New changelog entries:\n%s\n' "$added"
+          elif [ "$SKIP" = "true" ]; then
+            echo "No changelog entry; skipped by the no-oopa label."
+          else
+            echo "::error::This PR adds no file under .oopa/changes/. Run 'go run . changelog add ...' and commit the new file, or add the no-oopa label for a trivial change."
+            exit 1
+          fi
